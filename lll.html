@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지하 30일</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 카이지풍 지하 노역장, 거칠고 긴장된 톤
+   IDEA: 폰 한 손으로 하는 탄광 생활 — 숙소에서 갈 곳을 고르고, 문을 열고, 일당을 받는다
+   PICTURE: 갱도 장면 띠, 철문 3개, 미션 화면이 곧 그림
+   COLOUR and TYPE: 검은 암반, 나트륨등 노랑, 핏빛 빨강 / Black Han Sans + Noto Sans KR
+   LAYOUT: 440px 세로 한 줄, 고정 HUD, 화면당 할 일 하나 */
+:root{color-scheme:dark;--bg:#121214;--pan:#1c1d21;--line:#2c2d33;--ink:#ece6d6;--mute:#9a958a;--lamp:#f5c400;--red:#e23b2e;--blue:#57d1ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#060606;color:var(--ink);font:16px/1.5 'Noto Sans KR',sans-serif;overflow-x:clip}
+h1,h2,.big,.cap,.mres,.go b,.num,.when{font-family:'Black Han Sans','Noto Sans KR',sans-serif;font-weight:400}
+h2{font-size:26px;margin:0 0 6px;color:var(--lamp);line-height:1.15}
+p{margin:0 0 10px}
+.app{max-width:440px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column;box-shadow:0 0 0 1px #222}
+.hud{position:sticky;top:0;z-index:5;padding:10px 16px 10px;background:#0b0b0cf2;border-bottom:2px solid var(--lamp)}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.when{font-size:17px;color:var(--lamp)}
+.debt{color:var(--red);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.money{font-size:14px;color:var(--mute);margin-top:2px}.money b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bars{display:flex;gap:12px;margin-top:6px}.meter{flex:1}.meter span{font-size:12px;color:var(--mute)}
+.meter i{display:block;height:7px;background:#2a2b30;border-radius:4px;overflow:hidden}
+.meter i::after{content:'';display:block;height:100%;width:var(--w);background:var(--c);transition:width .3s}
+.strip{position:relative;height:150px;overflow:hidden}.strip svg{width:100%;height:100%;display:block}
+.strip.tall{height:210px}
+.sc1{animation:sc 7s linear infinite}.sc2{animation:sc 2.6s linear infinite}.sc3{animation:sc3 .5s linear infinite}
+.bob{animation:bob .3s ease-in-out infinite alternate}
+.legA,.legB{transform-box:fill-box;transform-origin:top center;animation:leg .3s ease-in-out infinite alternate}.legB{animation-direction:alternate-reverse}
+@keyframes sc{to{transform:translateX(-440px)}}@keyframes sc3{to{transform:translateX(-38px)}}
+@keyframes bob{to{transform:translateY(-2px)}}@keyframes leg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@media(prefers-reduced-motion:reduce){.sc1,.sc2,.sc3,.bob,.legA,.legB{animation:none}}
+.cap{position:absolute;left:16px;bottom:10px;font-size:26px;text-shadow:0 2px 0 #000,0 0 12px #000}
+.cap small{display:block;font:13px 'Noto Sans KR',sans-serif;color:var(--red)}
+.screen{padding:16px;flex:1;display:flex;flex-direction:column;gap:10px}
+.go{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;min-height:76px;background:var(--pan);border:1px solid #34353c;border-radius:12px;color:var(--ink);font:inherit;cursor:pointer}
+.go .ic{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:#2a2b30}
+.go .ic svg{width:26px;height:26px}
+.go b{display:block;font-size:20px;line-height:1.2}.go span{font-size:13px;color:var(--mute)}
+.go::after{content:'›';margin-left:auto;font-size:28px;color:var(--lamp)}
+.go.main{background:linear-gradient(135deg,#3a300a,#1c1d21 70%);border-color:var(--lamp)}
+.go.quiet{min-height:56px;padding:10px 16px;background:transparent}.go.quiet b{font-size:16px}
+.go.danger{border-color:#5a2420}.go.danger::after{color:var(--red)}
+.go:active:not(:disabled){transform:scale(.98)}
+button:disabled{opacity:.38;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.back{align-self:flex-start;background:none;border:0;color:var(--mute);font:inherit;font-size:15px;padding:8px 0;min-height:44px;cursor:pointer}
+.big{font-size:21px;background:var(--lamp);color:#111;border:0;border-radius:10px;padding:12px 22px;min-height:54px;cursor:pointer;width:100%}
+.big:active{filter:brightness(.9)}
+.sm{font:inherit;font-size:14px;background:#2e2f35;color:var(--ink);border:1px solid #44454d;border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.item div{display:flex;flex-direction:column}.item span{font-size:13px;color:var(--mute)}
+.item .sm{flex:none;min-width:84px}
+.rumor{background:#2b2512;border-left:3px solid var(--lamp);padding:10px 12px;border-radius:8px;font-size:14px}
+.small{font-size:13px;color:var(--mute)}
+.warn{color:var(--red);font-weight:700}
+details.log{font-size:14px;color:var(--mute)}details.log summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+details.log p{margin:0 0 4px}
+.toast{background:#23241f;border:1px solid #3d3a2a;border-radius:10px;padding:10px 12px;font-size:14px}
+/* doors */
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.door{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:pointer}
+.frame{position:relative;width:100%;aspect-ratio:1/1.85;border:6px solid #4a3a22;border-bottom:0;border-radius:44px 44px 0 0;background:radial-gradient(circle at 50% 60%,#f5c40088,#000 70%);perspective:500px;overflow:hidden}
+.leaf{position:absolute;inset:0;border-radius:38px 38px 0 0;transform-origin:left center;transition:transform .55s cubic-bezier(.3,.7,.3,1);background:repeating-linear-gradient(0deg,transparent 0 22px,#0003 22px 24px),linear-gradient(90deg,#4a5058,#2b2f35)}
+.leaf::before{content:'';position:absolute;inset:12px;border:2px solid #0004;border-radius:28px 28px 4px 4px}
+.leaf::after{content:'';position:absolute;right:12%;top:55%;width:10px;height:10px;border-radius:50%;background:var(--lamp);box-shadow:0 0 6px var(--lamp)}
+.plate{position:absolute;top:14%;left:50%;transform:translateX(-50%);font:22px 'Black Han Sans',sans-serif;color:#111;background:var(--lamp);border-radius:6px;padding:0 8px;z-index:2}
+.door.d3 .leaf{background:repeating-linear-gradient(0deg,transparent 0 22px,#0003 22px 24px),linear-gradient(90deg,#5a2a26,#2e1715)}
+.door.d3 .plate{background:var(--red);color:#fff}
+.door.open .leaf{transform:rotateY(-82deg)}
+.door b{font-size:15px;line-height:1.2;text-align:center}
+.door small{font-size:12px;color:var(--mute);text-align:center;line-height:1.35}
+/* missions */
+.mhead{font-size:13px;color:var(--lamp)}
+.bar{position:relative;height:64px;background:#2a2b30;border-radius:10px;overflow:hidden}
+.zg{position:absolute;top:0;bottom:0;width:22%;background:#f5c40066}
+.zp{position:absolute;top:0;bottom:0;width:8%;background:#e23b2ecc}
+.mk{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 10px #fff}
+.mres{font-size:26px;color:var(--lamp);min-height:1.4em;margin:0;text-align:center}
+.mstat{display:flex;justify-content:space-between;font-size:15px}.mstat b{color:var(--lamp);font-variant-numeric:tabular-nums}
+.rock{display:block;margin:6px auto;width:min(260px,80%);aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+.rock svg{width:100%;height:100%;transition:transform .05s}.rock:active svg{transform:scale(.94)}
+.valves{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.valve{aspect-ratio:1.4;border-radius:16px;border:3px solid #0006;background:var(--v);opacity:.45;cursor:pointer;font:20px 'Black Han Sans',sans-serif;color:#111;touch-action:manipulation}
+.valve.lit{opacity:1;box-shadow:0 0 26px var(--v);transform:scale(1.04)}
+.valve:disabled{cursor:default}
+.ores{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ore{aspect-ratio:1;border-radius:14px;border:0;background:#2a2b30;cursor:pointer;display:grid;place-items:center;padding:0;touch-action:manipulation}
+.ore svg{width:70%;height:70%}
+.ores.glow .ore.gem{background:#17384a;box-shadow:inset 0 0 0 3px var(--blue),0 0 14px #57d1ff88}
+.ore.hit{background:#1f3d2e}.ore.bad{background:#4a1c18}
+.timer{height:8px;background:#2a2b30;border-radius:4px;overflow:hidden}.timer i{display:block;height:100%;background:var(--red);width:100%}
+/* result */
+.payday{text-align:center;padding:18px 16px;border-radius:14px;background:radial-gradient(circle at 50% 0,#3a300a,#1c1d21 70%);border:1px solid var(--lamp)}
+.grade{display:inline-block;font:20px 'Black Han Sans',sans-serif;background:var(--lamp);color:#111;border-radius:8px;padding:2px 12px}
+.num{font-size:clamp(44px,13vw,60px);line-height:1.05;color:var(--lamp);margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.bk{width:100%;border-collapse:collapse;font-size:15px}.bk td{padding:8px 0;border-bottom:1px solid var(--line)}
+.bk td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bk tr.tot td{border:0;font-weight:700;color:var(--lamp);font-size:17px}
+.minus{color:var(--red)}
+/* cards & dice */
+.cards{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.crow{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;min-height:48px}
+.crow input{width:20px;height:20px;flex:none}
+.crow b{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.crow em{font-style:normal;font-size:12px;white-space:nowrap}
+.r{font-style:normal;font-size:11px;font-weight:700;color:#111;padding:1px 6px;border-radius:4px;min-width:36px;text-align:center;flex:none}
+.pack{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 26%,#1c1d21),#1c1d21);border:1px solid color-mix(in srgb,var(--c) 55%,#333)}
+.pack span{font-size:13px;color:var(--mute)}
+.dice{display:flex;justify-content:center;gap:16px;margin:4px 0}
+.die{width:72px;height:72px;border-radius:14px;background:#f1ece0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:10px}
+.die i{width:12px;height:12px;border-radius:50%;background:#111;place-self:center}
+.modal{position:fixed;inset:0;background:#000e;display:grid;place-items:center;z-index:20;padding:12px}
+.hidden{display:none}
+.mbox{background:var(--pan);border:2px solid var(--lamp);border-radius:14px;padding:16px;width:min(420px,100%);max-height:92vh;overflow:auto}
+.reveal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.hand{position:relative;height:clamp(190px,58vw,240px);margin:4px 0 14px}
+.hc{position:absolute;bottom:0;width:30%;aspect-ratio:5/7;transform-origin:50% 130%;cursor:pointer;touch-action:manipulation;border-radius:12px}
+.hc .face{position:absolute;inset:0;border-radius:12px;border:3px solid var(--rc);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 50%,#111),#151518);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 4px;text-align:center;transition:transform .2s}
+.hc .face small{font-size:11px;font-weight:700;color:var(--rc)}.hc .face b{font-size:12px;line-height:1.15}.hc .face span{font-size:11px;color:var(--lamp);white-space:nowrap}.hc .face svg{width:66%}
+.hc .back{background:radial-gradient(circle,#3a300a 0 20%,transparent 21%),repeating-linear-gradient(45deg,#2a2b30 0 8px,#202126 8px 16px);border-color:#555;justify-content:center;font:30px 'Black Han Sans',sans-serif;color:var(--lamp)}
+.hc.open .face{transform:translateY(-14px)}
+.hc.pop .face{animation:bigflip .45s cubic-bezier(.2,.8,.3,1.2)}
+.hc.open.r3 .face{box-shadow:0 0 18px var(--rc)}.hc.open.r4 .face{box-shadow:0 0 26px var(--rc)}
+.hc.down:active .face{transform:translateY(-8px)}
+.hc.g2::before,.hc.g3::before,.hc.g4::before{content:'';position:absolute;inset:-5px;border-radius:16px;z-index:-1;background-size:300% 300%;animation:glint 1.4s linear infinite}
+.hc.g2::before{background-image:linear-gradient(120deg,#1d4f7a,#9fdcff,#1d4f7a,#9fdcff)}
+.hc.g3::before{background-image:linear-gradient(120deg,#8a5a00,#fff3b0,#ffb300,#fff3b0);animation-duration:.9s}
+.hc.g4::before{background-image:linear-gradient(120deg,#ff3d7f,#ffd23f,#57d1ff,#c78bff,#ff3d7f);animation-duration:.6s;filter:drop-shadow(0 0 8px #ff3d7f)}
+.hc.g3 .back,.hc.g4 .back{border-color:#fff}
+.hc.g4{animation:tease .5s ease-in-out infinite}
+@keyframes glint{to{background-position:300% 0}}
+@media(prefers-reduced-motion:reduce){.hc,.hc::before,.hc .face{animation:none!important}}
+.rhead{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:8px}
+.rstage{display:grid;place-items:center;padding:8px 0 4px;perspective:900px}
+.bcard{width:min(230px,62vw);aspect-ratio:5/7;position:relative;cursor:pointer;touch-action:manipulation}
+.bcard .face{position:absolute;inset:0;border-radius:16px;border:4px solid var(--rc);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 50%,#111),#151518);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px;text-align:center}
+.bcard .face small{font-size:15px;font-weight:700;color:var(--rc)}.bcard .face b{font-size:20px}.bcard .face span{font-size:13px;color:var(--mute)}.bcard .face svg{width:72%}
+.bcard.down .face{background:radial-gradient(circle,#3a300a 0 22%,transparent 23%),repeating-linear-gradient(45deg,#2a2b30 0 10px,#202126 10px 20px);border-color:#5a5a5a}
+.bcard.down .face>*{visibility:hidden}
+.bcard.down::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;font:64px 'Black Han Sans',sans-serif;color:var(--lamp)}
+.bcard.tease .face{border-color:#fff;box-shadow:0 0 26px #fff8}.bcard.tease{animation:tease .45s ease-in-out infinite}
+.bcard.flipped .face{animation:bigflip .5s cubic-bezier(.2,.8,.3,1.2)}
+.bcard.r3.flipped .face{box-shadow:0 0 30px var(--rc)}.bcard.r4.flipped .face{animation:bigflip .5s cubic-bezier(.2,.8,.3,1.2),shine 1s .5s ease-in-out infinite alternate}
+@keyframes tease{25%{transform:rotate(-3deg) scale(1.02)}75%{transform:rotate(3deg) scale(1.02)}}
+@keyframes bigflip{from{transform:rotateY(180deg) scale(.85)}}
+.rmsg{text-align:center;font:22px 'Black Han Sans',sans-serif;min-height:64px;margin:10px 0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mute)}
+.rname{font-size:30px;line-height:1.1}.rval{font-size:24px;color:var(--lamp)}
+.thumbs{display:flex;justify-content:center;gap:6px;margin-bottom:12px}.r.q{background:#3a3b40;color:#aaa}
+.mbox.boom3{animation:boom3 .9s}.mbox.boom4{animation:boom4 .9s}
+@keyframes boom3{0%{background:#ffb300}100%{background:var(--pan)}}
+@keyframes boom4{0%,30%{background:#ff3d7f;transform:scale(1.03)}15%{background:#fff}100%{background:var(--pan)}}
+@media(prefers-reduced-motion:reduce){.bcard,.bcard .face{animation:none!important}}
+.tcard{aspect-ratio:5/7;border-radius:10px;cursor:pointer;position:relative}
+.tcard .face{position:absolute;inset:0;border-radius:10px;border:3px solid var(--rc);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 45%,#111),#151518);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px;text-align:center}
+.tcard .face small{font-size:11px;color:var(--rc);font-weight:700}
+.tcard .face b{font-size:12px;line-height:1.2}
+.tcard .face span{font-size:11px;color:var(--lamp);white-space:nowrap}
+.tcard .face svg{width:64%}
+.tcard.down .face{background:repeating-linear-gradient(45deg,#2a2b30 0 8px,#222327 8px 16px);border-color:#555}
+.tcard.down .face>*{visibility:hidden}
+.tcard.down::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;font:36px 'Black Han Sans',sans-serif;color:var(--lamp)}
+.tcard.flipped .face{animation:flip .35s ease-out}
+.tcard.r3:not(.down) .face{box-shadow:0 0 14px var(--rc)}
+.tcard.r4:not(.down) .face{animation:shine 1.1s ease-in-out infinite alternate}
+@keyframes flip{from{transform:rotateY(90deg)}}
+@keyframes shine{from{box-shadow:0 0 12px var(--rc)}to{box-shadow:0 0 34px var(--rc),inset 0 0 24px #fff6}}
+@media(prefers-reduced-motion:reduce){.tcard .face{animation:none!important}.leaf{transition:none}}
+.intro h1{font-size:64px;line-height:1;margin:6px 0 10px;color:var(--lamp)}
+.intro b,.settle b{color:var(--lamp)}
+.payrow input{font:18px 'Noto Sans KR',sans-serif;padding:10px 12px;background:#111;color:var(--ink);border:1px solid #44454d;border-radius:10px;width:100%;min-height:52px;margin:6px 0 10px}
+.end{text-align:center;padding-top:10vh}.end h1{font-size:56px;margin:0 0 14px;line-height:1.05}
+</style></head>
+<body>
+<div class="app" id="app"></div>
+<div id="modal" class="modal hidden"><div class="mbox" id="mbox"></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app'),modal=$('#modal'),mbox=$('#mbox');
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+const won=n=>fmt(n)+'원';
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=v=>Math.max(0,Math.min(100,v));
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const reduce=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+const SETS=[
+ {n:'불꽃의 서막',c:'#ff6a3d',m:['화염도마뱀','불씨여우','용암거북','작열매','봉화새','숯불곰','폭염사자','태양룡']},
+ {n:'심해의 왕',c:'#35a9ff',m:['물방울게','해파리요정','심해아귀','소용돌이뱀','산호수호자','빙하고래','해일상어','바다황제']},
+ {n:'별의 유산',c:'#c78bff',m:['별똥토끼','달빛올빼미','성운나비','혜성늑대','은하기사','블랙홀냥','초신성룡','창세의별']}];
+const RAR=[{k:'C',n:'노멀',v:50,c:'#9a9a9a'},{k:'U',n:'언커먼',v:170,c:'#4caf7a'},{k:'R',n:'레어',v:800,c:'#3d8bff'},{k:'SR',n:'슈퍼레어',v:5000,c:'#ffb300'},{k:'SEC',n:'시크릿',v:50000,c:'#ff3d7f'}];
+const RATE=100,DEBT0=6000000,MONTHS=6,DAYS=10,MINPAY=200000,INT=.08,CURFEW=22*60;
+const SLOT=[.65,.25,.07,.025,.005],LAST=[0,0,.8,.17,.03];
+let S,cid=0,cleanup=null,keyFn=null;
+
+const roll=p=>{let r=Math.random();for(let i=0;i<p.length;i++){r-=p[i];if(r<0)return i}return 0};
+const monster=(s,r)=>{const m=SETS[s].m,a=Math.random()<.5?0:1;return [m[a],m[2+a],m[4+a],m[6],m[7]][r]};
+const makePack=s=>[0,1,2,3,4].map(i=>{const r=roll(i<4?SLOT:LAST);return{id:++cid,s,r,name:monster(s,r)}});
+const val=c=>Math.round(RAR[c.r].v*S.mult[c.s]);
+const mf=()=>S.mind<25?.6:1;
+
+function rollMarket(){
+ S.mult=shuffle([2.2,1,.5]).map(x=>+(x*rnd(.9,1.1)).toFixed(2));
+ const two=shuffle([0,1,2]).slice(0,2).sort();
+ S.shops={
+  local:{n:'동네 카드샵',sets:two,price:two.map(()=>Math.round(rnd(45,55))*100)},
+  mega:{n:'대형 매장',sets:[0,1,2],price:[0,1,2].map(()=>Math.round(rnd(55,60))*100)},
+  flea:{n:'중고 장터',sets:[],buy:.9,price:[],sell:30}};
+}
+const PLACES={ex:'환전소',local:'동네 카드샵',mega:'대형 매장',flea:'중고 장터'};
+function newGame(){
+ S={month:1,day:1,debt:DEBT0,peri:0,cash:0,hp:100,mind:100,inv:[],tools:{},rumor:null,log:[],phase:'intro',view:'hub',t:540,loc:'ex',caught:false,note:''};
+ rollMarket();log('빚 600만 원. 정신을 차려 보니 지하였다.');render();
+}
+function log(m){S.log.unshift(m);S.log=S.log.slice(0,10)}
+function setRumor(acc,src){
+ const hot=S.mult.indexOf(Math.max(...S.mult));
+ const i=Math.random()<acc?hot:pick([0,1,2].filter(x=>x!==hot));
+ S.rumor=`${src}: “이번 달엔 「${SETS[i].n}」 시세가 뛴대.”`;
+}
+const openModal=()=>modal.classList.remove('hidden');
+const closeModal=()=>{modal.classList.add('hidden');mbox.innerHTML=''};
+function stop(){if(cleanup){cleanup();cleanup=null}keyFn=null}
+function go(v){stop();S.view=v;S.note=v===S.view?S.note:'';render();scrollTo(0,0)}
+
+/* ---------- art ---------- */
+const SVG_UNDER=`<svg viewBox="0 0 440 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="gl" cx="50%" cy="30%" r="60%"><stop offset="0" stop-color="#f5c400" stop-opacity=".5"/><stop offset="1" stop-color="#f5c400" stop-opacity="0"/></radialGradient><linearGradient id="rk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2924"/><stop offset="1" stop-color="#0d0c0b"/></linearGradient></defs>
+<rect width="440" height="150" fill="url(#rk)"/><path d="M70 150V78Q220-8 370 78V150Z" fill="#080808"/><path d="M70 78Q220-8 370 78" fill="none" stroke="#5a4a30" stroke-width="10"/>
+<rect x="62" y="72" width="14" height="80" fill="#4a3a22"/><rect x="364" y="72" width="14" height="80" fill="#4a3a22"/>
+<path d="M180 150L214 84M260 150L226 84" stroke="#4d4d50" stroke-width="3"/><path d="M190 132h60M200 114h40M208 100h24" stroke="#3a2e1e" stroke-width="4"/>
+<rect width="440" height="150" fill="url(#gl)"/><line x1="220" y1="14" x2="220" y2="44" stroke="#222" stroke-width="2"/><circle cx="220" cy="48" r="7" fill="#ffe680"/><circle cx="220" cy="48" r="16" fill="#ffe680" opacity=".25"/>
+<g transform="translate(120 82) scale(.6)" fill="#050505"><circle cx="22" cy="0" r="12"/><path d="M9 14h26l6 52H3z"/><path d="M6 66l-3 50h11l8-40 8 40h11l-3-50z"/><path d="M34 24L76-18" stroke="#050505" stroke-width="7"/><path d="M60-34q24 4 30 28" stroke="#6a6a6a" stroke-width="6" fill="none"/></g>
+<g transform="translate(270 118) scale(.6)"><circle cx="30" cy="-2" r="11" fill="#6f6250"/><circle cx="52" cy="-6" r="13" fill="#857559"/><circle cx="64" cy="-1" r="6" fill="#57d1ff"/><path d="M0 0h92l-10 40H10z" fill="#4d5157"/><circle cx="22" cy="44" r="8" fill="#151515"/><circle cx="70" cy="44" r="8" fill="#151515"/></g></svg>`;
+const SVG_CITY=`<svg viewBox="0 0 440 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1b3d"/><stop offset=".6" stop-color="#d9582b"/><stop offset="1" stop-color="#f5c400"/></linearGradient></defs><rect width="440" height="150" fill="url(#sk)"/><circle cx="330" cy="130" r="36" fill="#ffd86b" opacity=".8"/>
+${Array.from({length:10},(_,i)=>{const h=50+((i*37)%70),x=i*46-6;return `<rect x="${x}" y="${150-h}" width="42" height="${h}" fill="#140e18"/><rect x="${x+9}" y="${160-h}" width="7" height="8" fill="#ffcf5a" opacity=".7"/><rect x="${x+25}" y="${176-h}" width="7" height="8" fill="#ffcf5a" opacity=".4"/>`}).join('')}
+<rect x="160" y="84" width="120" height="66" fill="#0d0a10"/><rect x="168" y="90" width="104" height="26" rx="5" fill="#100c14" stroke="#ff3d7f" stroke-width="2"/><text x="220" y="109" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="16" fill="#ff7aa8">카드샵</text><rect x="180" y="122" width="80" height="28" fill="#ffcf5a" opacity=".55"/></svg>`;
+const IC={
+ work:'<svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2.2" stroke-linecap="round"><path d="M14 4c3 0 6 2 7 5M14 4 4 20"/><path d="M10 6c-2-1-4 0-5 1"/></svg>',
+ shop:'<svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2"><rect x="7" y="4" width="10" height="16" rx="3"/><path d="M7 9h10"/></svg>',
+ alley:'<svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.4" fill="#f5c400"/><circle cx="15" cy="15" r="1.4" fill="#f5c400"/><circle cx="15" cy="9" r="1.4" fill="#f5c400"/><circle cx="9" cy="15" r="1.4" fill="#f5c400"/></svg>',
+ sleep:'<svg viewBox="0 0 24 24" fill="none" stroke="#9a958a" stroke-width="2"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></svg>',
+ door:'<svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2"><path d="M6 21V4h12v17M3 21h18"/><circle cx="15" cy="13" r="1" fill="#f5c400"/></svg>',
+ move:'<svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+ bag:'<svg viewBox="0 0 24 24" fill="none" stroke="#f5c400" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="#e23b2e" stroke-width="2"><path d="M12 3v14M6 11l6 6 6-6M4 21h16"/></svg>'};
+const goBtn=(a,ic,t,d,o={})=>`<button class="go ${o.cls||''}" data-act="${a}" data-arg="${o.arg??''}" ${o.dis?'disabled':''}><span class="ic">${IC[ic]}</span><span><b>${t}</b><span>${d}</span></span></button>`;
+const back=(to,label)=>`<button class="back" data-act="nav" data-arg="${to}">‹ ${label}</button>`;
+const meter=(n,v,c)=>`<div class="meter"><span>${n} ${Math.round(v)}</span><i style="--w:${v}%;--c:${c}"></i></div>`;
+const clock=t=>`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;
+const hud=()=>`<header class="hud"><div class="hrow"><span class="when">${S.month}월 · ${S.phase==='out'?'지상 '+clock(S.t):'지하 '+Math.min(S.day,DAYS)+'/'+DAYS+'일'}</span><span class="debt">빚 ${won(S.debt)}</span></div>
+<div class="money">페리 <b>${fmt(S.peri)}</b> · 계좌 <b>${won(S.cash)}</b></div><div class="bars">${meter('체력',S.hp,'#e23b2e')}${meter('정신력',S.mind,'#f5c400')}</div></header>`;
+const note=()=>S.note?`<div class="toast">${S.note}</div>`:'';
+
+/* ---------- render ---------- */
+function render(){
+ if(S.phase==='intro')return rIntro();
+ if(S.phase==='settle')return rSettle();
+ if(S.phase==='end')return rEnd();
+ const V=S.phase==='under'?{hub:vHub,doors:vDoors,mission:vMission,result:vResult,shop:vShop,alley:vAlley}:{ohub:vOHub,place:vPlace,move:vMove,inv:vInv,walk:vWalk};
+ (V[S.view]||Object.values(V)[0])();
+}
+function rIntro(){app.innerHTML=`<section class="strip" style="height:220px">${SVG_UNDER}</section><main class="screen intro"><h1>지하 30일</h1>
+<p>보증 한 번 잘못 섰다가 빚 <b>600만 원</b>. 눈을 떠 보니 지하 노역장이다.</p>
+<p>여기선 <b>페리</b>라는 지하 화폐로 일당을 준다. ${DAYS}일을 버티면 하루 동안 지상에 나갈 수 있다.</p>
+<p>지상에서 할 수 있는 건 하나. 번 돈으로 <b>카드팩</b>을 까서 불리는 것. ${MONTHS}달 안에 못 갚으면 평생 여기서 곡괭이를 든다.</p>
+<button class="big" data-act="start">노역 시작</button><p class="small">프로토타입: 한 달을 ${DAYS}일로 줄여 두었다.</p></main>`}
+
+function vHub(){
+ const gate=S.day>DAYS,tired=S.hp<15;
+ app.innerHTML=hud()+`<section class="strip">${SVG_UNDER}<div class="cap">숙소 · ${Math.min(S.day,DAYS)}일차${S.mind<25?'<small>머리가 멍하다 · 수입 -40%</small>':''}</div></section><main class="screen">${note()}
+ ${S.rumor?`<div class="rumor">${S.rumor}</div>`:''}
+ ${gate?goBtn('goOut','door','철문 밖으로','외출의 날 · 22시까지 복귀',{cls:'main'})
+ :goBtn('nav','work','노동하러 가기',tired?'체력이 바닥났다. 먼저 쉬어야 한다':'문 3개 중 하나 · 하루가 지난다',{cls:'main',arg:'doors',dis:tired})}
+ ${goBtn('nav','shop','매점 가기','음식 · 작업 도구 '+Object.keys(S.tools).length+'/4',{arg:'shop'})}
+ ${goBtn('nav','alley','뒷골목 가기','정보상 · 주사위 도박',{arg:'alley'})}
+ ${gate?'':goBtn('sleep','sleep','하루 쉬기','체력 +45 · 수입 없음',{cls:'quiet'})}
+ <details class="log"><summary>기록 보기</summary>${S.log.map(l=>`<p>${l}</p>`).join('')}</details></main>`;
+}
+
+/* ---------- doors & missions ---------- */
+const TOOLS={
+ pickaxe:{n:'강화 곡괭이',p:800,m:'pick',d:'광맥 타격: 미친 듯이 빠른 막대가 확 느려지고, 구간도 넓어짐'},
+ hammer:{n:'강철 해머',p:600,m:'rock',d:'바위 깨기: 한 번 칠 때 2타'},
+ note:{n:'작업 수첩',p:500,m:'valve',d:'밸브 순서: 천천히 보여주고, 한 번 틀려도 봐줌'},
+ goggle:{n:'원석 고글',p:700,m:'sort',d:'광석 선별: 원석이 빛나고 시간 +3초, 원석이 더 자주 나옴'}};
+const toolFor=m=>Object.keys(TOOLS).find(k=>TOOLS[k].m===m);
+const has=m=>!!S.tools[toolFor(m)];
+const MISSIONS={
+ pick:{n:'광맥 타격',d:'흰 표시가 노란 구간에 올 때 탭. 빨간 구간이면 대박. 5번 친다.',run:mTiming},
+ rock:{n:'바위 깨기',d:'6초 안에 바위를 60번 쳐서 깨라.',run:mMash},
+ valve:{n:'밸브 순서',d:'불이 켜지는 밸브 6개의 순서를 기억했다가 그대로 눌러라.',run:mMemory},
+ sort:{n:'광석 선별',d:'파란 원석만 골라 탭. 돌을 누르면 감점.',run:mSort}};
+function makeDoors(){const ks=Object.keys(MISSIONS);S.doors=[
+ {n:'제1갱도',info:'배율 ×1.0<br>체력 -15',mult:1,hp:15,risk:0,m:pick(ks)},
+ {n:'심층 갱도',info:'배율 ×1.6<br>체력 -28 · 사고 20%',mult:1.6,hp:28,risk:.2,m:pick(ks)},
+ {n:'수상한 문',info:'배율 ???<br>체력 -20',mult:+rnd(.5,2.2).toFixed(1),hp:20,risk:0,m:pick(ks),mystery:true}]}
+function vDoors(){
+ if(!S.doors)makeDoors();
+ app.innerHTML=hud()+`<main class="screen">${back('hub','숙소로')}<h2>어느 문으로 들어갈까</h2><p class="small">문 뒤의 일거리는 들어가 봐야 안다. 성과가 좋을수록 일당이 오른다.</p>
+ <div class="doors">${S.doors.map((d,i)=>`<button class="door${i===2?' d3':''}" data-act="door" data-arg="${i}"><div class="frame"><span class="plate">${i+1}</span><div class="leaf"></div></div><b>${d.n}</b><small>${d.info}</small></button>`).join('')}</div></main>`;
+}
+function vMission(){
+ const d=S.doors[S.door],M=MISSIONS[d.m];
+ const T=TOOLS[toolFor(d.m)],own=has(d.m);
+ app.innerHTML=hud()+`<main class="screen"><span class="mhead">${S.door+1}번 문 · ${d.n}</span><h2>${M.n}</h2><p>${M.d}</p>
+ <div class="${own?'toast':'rumor'}">${own?`장착: <b style="color:var(--lamp)">${T.n}</b> · ${T.d.split(': ')[1]}`:`도구 없음. 매점에서 <b>${T.n}</b>(${fmt(T.p)}페리)를 사면 쉬워진다.`}</div><div id="stage" style="display:flex;flex-direction:column;gap:12px"><button class="big" id="mstart">시작</button></div></main>`;
+ $('#mstart').onclick=()=>M.run($('#stage'),(perf,detail)=>finish(perf,detail));
+}
+function mTiming(el,done){
+ const tool=has('pick'),G=tool?13:8,P=tool?5:3,SP0=tool?50:150,INC=tool?8:22;
+ let n=5,pts=0,cnt=[0,0,0],pos=0,dir=1,sp=SP0,c=rnd(20,80),raf,over=false,last=performance.now();
+ el.innerHTML=`<div class="bar" id="mbar"><div class="zg" id="zg"></div><div class="zp" id="zp"></div><div class="mk" id="mk"></div></div><p class="mres" id="mres"></p><div class="mstat"><span>남은 타격 <b id="msw">5</b></span><span>PERFECT <b id="mp">0</b></span></div><button class="big" id="hit">타격!</button>`;
+ const zg=$('#zg'),zp=$('#zp'),mk=$('#mk');
+ zg.style.width=G*2+'%';zp.style.width=P*2+'%';
+ const place=()=>{zg.style.left=(c-G)+'%';zp.style.left=(c-P)+'%'};place();
+ const loop=t=>{const dt=Math.min(50,t-last)/1000;last=t;pos+=dir*sp*dt;if(pos>100){pos=100;dir=-1}if(pos<0){pos=0;dir=1}mk.style.left=pos+'%';raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
+ const hit=()=>{if(over)return;const d=Math.abs(pos-c);let t,i;if(d<P){pts+=1;i=0;t='PERFECT!'}else if(d<G){pts+=.6;i=1;t='GOOD'}else{i=2;t='MISS…'}
+  cnt[i]++;n--;$('#mres').textContent=t;$('#msw').textContent=n;$('#mp').textContent=cnt[0];c=rnd(15,85);sp+=INC;place();
+  if(n<=0){over=true;cancelAnimationFrame(raf);setTimeout(()=>done(pts/5,`PERFECT ${cnt[0]} · GOOD ${cnt[1]} · MISS ${cnt[2]}`),600)}};
+ $('#hit').onclick=hit;$('#mbar').onclick=hit;keyFn=hit;cleanup=()=>cancelAnimationFrame(raf);
+}
+function mMash(el,done){
+ let hits=0,left=6000,over=false;const GOAL=60,per=has('rock')?2:1;
+ el.innerHTML=`<div class="timer"><i id="tb"></i></div><div class="mstat"><span>타격 <b id="mh">0</b> / ${GOAL}</span><span>남은 시간 <b id="mt">6.0</b>초</span></div>
+ <button class="rock" id="rock" aria-label="바위 치기"><svg viewBox="0 0 100 100"><path d="M18 70 10 48 24 24 50 14 78 22 92 46 84 74 58 88 30 86Z" fill="#6b625a"/><path d="M24 24 50 14 78 22 70 30 46 26 30 34Z" fill="#8a8077"/><path d="M58 88 84 74 92 46 80 60 60 76Z" fill="#4a433d"/><g id="cracks" stroke="#1a1714" stroke-width="2.5" fill="none" opacity="0"><path d="M50 30 44 46 54 56 46 72"/><path d="M44 46 28 52"/><path d="M54 56 72 60 78 50"/><path d="M46 72 36 80"/></g><circle cx="66" cy="66" r="5" fill="#57d1ff" id="gem" opacity="0"/></svg></button><p class="mres" id="mres">탭!</p>`;
+ const t0=performance.now();
+ const iv=setInterval(()=>{left=6000-(performance.now()-t0);if(left<=0){left=0;end()}$('#mt').textContent=(left/1000).toFixed(1);$('#tb').style.width=left/60+'%'},50);
+ const end=()=>{if(over)return;over=true;clearInterval(iv);$('#mres').textContent=hits>=GOAL?'바위가 쪼개졌다!':'시간 종료';setTimeout(()=>done(Math.min(1,hits/GOAL),`${hits}회 타격`),600)};
+ $('#rock').onpointerdown=e=>{e.preventDefault();if(over)return;hits=Math.min(GOAL,hits+per);$('#mh').textContent=hits;$('#cracks').setAttribute('opacity',Math.min(1,hits/GOAL));if(hits>=GOAL*.7)$('#gem').setAttribute('opacity',1);if(hits>=GOAL)end()};
+ keyFn=()=>$('#rock').onpointerdown(new Event('x'));cleanup=()=>clearInterval(iv);
+}
+function mMemory(el,done){
+ const L=6,tool=has('valve'),gap=tool?850:480,on=tool?560:300;
+ const V=[['#e23b2e','빨'],['#f5c400','노'],['#57d1ff','파'],['#4caf7a','초']],seq=Array.from({length:L},()=>Math.floor(Math.random()*4));
+ let step=0,input=false,over=false,tms=[],spare=tool?1:0;
+ el.innerHTML=`<p class="mres" id="mres">잘 봐라…</p><div class="valves">${V.map((v,i)=>`<button class="valve" data-i="${i}" style="--v:${v[0]}" disabled>${v[1]}</button>`).join('')}</div><div class="mstat"><span>맞힌 개수 <b id="mc">0</b> / ${L}</span>${tool?'<span>수첩 찬스 <b id="ms">1</b></span>':''}</div>`;
+ const vs=[...el.querySelectorAll('.valve')];
+ const flash=(i,ms=on)=>{vs[i].classList.add('lit');tms.push(setTimeout(()=>vs[i].classList.remove('lit'),ms))};
+ seq.forEach((v,k)=>tms.push(setTimeout(()=>flash(v),700+k*gap)));
+ tms.push(setTimeout(()=>{input=true;vs.forEach(b=>b.disabled=false);$('#mres').textContent='이제 눌러라!'},700+seq.length*gap));
+ const end=(msg)=>{over=true;vs.forEach(b=>b.disabled=true);$('#mres').textContent=msg;tms.push(setTimeout(()=>done(step/L,`밸브 ${step}/${L} 성공`),800))};
+ vs.forEach(b=>b.onclick=()=>{if(!input||over)return;const i=+b.dataset.i;flash(i,200);
+  if(i===seq[step]){step++;$('#mc').textContent=step;if(step===L)end('완벽하다!')}
+  else if(spare){spare--;$('#ms').textContent=0;$('#mres').textContent=`수첩을 봤다. 다음은 ${V[seq[step]][1]}`}
+  else end('틀렸다! 증기가 샌다')});
+ cleanup=()=>tms.forEach(clearTimeout);
+}
+function mSort(el,done){
+ const tool=has('sort'),GOAL=18,DUR=tool?13000:10000,GP=tool?.5:.35,RF=tool?900:650;let good=0,bad=0,over=false,tiles=Array(9).fill(0);
+ const GEM='<svg viewBox="0 0 40 40"><path d="M20 4 34 16 20 36 6 16Z" fill="#57d1ff"/><path d="M20 4 34 16H6Z" fill="#b5ecff"/></svg>',ROCK='<svg viewBox="0 0 40 40"><path d="M8 28 6 18 14 8 28 8 35 18 31 30 18 34Z" fill="#6b625a"/><path d="M14 8 28 8 24 14 14 14Z" fill="#8a8077"/></svg>';
+ el.innerHTML=`<div class="timer"><i id="tb"></i></div><div class="mstat"><span>원석 <b id="mg">0</b> · 실수 <b id="mb">0</b></span><span>남은 시간 <b id="mt">${DUR/1000}.0</b>초</span></div><div class="ores${tool?' glow':''}">${tiles.map((_,i)=>`<button class="ore" data-i="${i}"></button>`).join('')}</div>`;
+ const os=[...el.querySelectorAll('.ore')];
+ const set=i=>{tiles[i]=Math.random()<GP?1:0;os[i].innerHTML=tiles[i]?GEM:ROCK;os[i].className='ore'+(tiles[i]?' gem':'')};
+ os.forEach((_,i)=>set(i));
+ const shuf=setInterval(()=>{for(let k=0;k<4;k++)set(Math.floor(Math.random()*9))},RF);
+ const t0=performance.now();
+ const iv=setInterval(()=>{const left=Math.max(0,DUR-(performance.now()-t0));$('#mt').textContent=(left/1000).toFixed(1);$('#tb').style.width=left/DUR*100+'%';if(!left)end()},50);
+ const end=()=>{if(over)return;over=true;clearInterval(iv);clearInterval(shuf);os.forEach(o=>o.disabled=true);setTimeout(()=>done(Math.max(0,Math.min(1,(good-bad)/GOAL)),`원석 ${good}개 · 실수 ${bad}개`),500)};
+ os.forEach((o,i)=>o.onpointerdown=e=>{e.preventDefault();if(over)return;if(tiles[i]){good++;o.classList.add('hit')}else{bad++;o.classList.add('bad')}$('#mg').textContent=good;$('#mb').textContent=bad;setTimeout(()=>!over&&set(i),150)});
+ cleanup=()=>{clearInterval(iv);clearInterval(shuf)};
+}
+function finish(perf,detail){
+ stop();
+ const d=S.doors[S.door],base=100,perfPay=Math.round(perf*600),sub=base+perfPay;
+ const multPay=Math.round(sub*d.mult)-sub,afterMult=sub+multPay;
+ const mindPen=mf()<1?-Math.round(afterMult*.4):0;
+ let total=afterMult+mindPen,acc=false;
+ if(d.risk&&Math.random()<d.risk){acc=true}
+ const accPen=acc?-Math.round(total*.5):0;total+=accPen;
+ const before=S.peri;S.peri+=total;S.hp=clamp(acc?5:S.hp-d.hp);S.mind=clamp(S.mind-(acc?25:8));
+ const grade=perf>=.9?'S':perf>=.7?'A':perf>=.5?'B':perf>=.3?'C':'D';
+ S.res={m:MISSIONS[d.m].n,door:d,detail,grade,base,perfPay,multPay,mindPen,accPen,acc,total,before};
+ log(`${d.n} · ${MISSIONS[d.m].n} ${grade}등급 → +${fmt(total)}페리`);
+ S.view='result';render();scrollTo(0,0);
+}
+function vResult(){
+ const r=S.res,row=(l,v)=>`<tr><td>${l}</td><td class="${v<0?'minus':''}">${v<0?'':'+'}${fmt(v)}</td></tr>`;
+ app.innerHTML=hud()+`<main class="screen"><div class="payday"><span class="grade">${r.grade}등급</span><p class="small" style="margin:8px 0 0">${r.m} · ${r.detail}</p><div class="num" id="cnt">+0</div><p style="margin:0">페리 획득</p><p class="small" style="margin:4px 0 0">원화로 약 ${won(r.total*RATE)}</p></div>
+ ${r.acc?'<p class="warn">낙석 사고! 크게 다쳐서 성과의 절반만 인정됐다.</p>':''}
+ <div class="card"><table class="bk"><tbody>${row('기본 수당',r.base)}${row('성과급 ('+r.grade+')',r.perfPay)}${row(r.door.n+' 배율 ×'+r.door.mult,r.multPay)}${r.mindPen?row('정신력 저하',r.mindPen):''}${r.accPen?row('사고 공제',r.accPen):''}<tr class="tot"><td>오늘 일당</td><td>+${fmt(r.total)}</td></tr></tbody></table>
+ <p class="small" style="margin:10px 0 0">보유 페리 ${fmt(r.before)} → <b style="color:var(--ink)">${fmt(r.before+r.total)}</b></p></div>
+ <button class="big" data-act="endWork">숙소로 돌아가기 (하루 끝)</button></main>`;
+ const el=$('#cnt');if(reduce){el.textContent='+'+fmt(r.total);return}
+ const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/900);el.textContent='+'+fmt(r.total*(1-(1-k)**3));if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick);
+}
+function vShop(){
+ const it=(a,n,d,p,cost)=>`<div class="card item"><div><b>${n}</b><span>${d}</span></div><button class="sm" data-act="${a}" ${S.peri<cost?'disabled':''}>${p}</button></div>`;
+ app.innerHTML=hud()+`<main class="screen">${back('hub','숙소로')}<h2>매점</h2><p class="small">시간은 안 든다. 페리만 든다.</p>${note()}
+ ${it('beer','캔맥주','정신력 +35','200',200)}${it('bento','특제 도시락','체력 +20','120',120)}${it('tonic','영양제','체력 +45 · 정신력 +10','400',400)}
+ <h2 style="margin-top:12px;font-size:22px">작업 도구</h2><p class="small">한 번 사면 계속 쓴다. 해당 미션이 쉬워진다.</p>
+ ${Object.entries(TOOLS).map(([k,t])=>`<div class="card item"><div><b>${t.n}</b><span>${t.d}</span></div>${S.tools[k]?'<span class="grade" style="font-size:15px">보유</span>':`<button class="sm" data-act="tool" data-arg="${k}" ${S.peri<t.p?'disabled':''}>${fmt(t.p)}</button>`}</div>`).join('')}</main>`;
+}
+function vAlley(){
+ const pips={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+ const die=n=>`<div class="die">${Array.from({length:9},(_,i)=>pips[n].includes(i+1)?'<i></i>':'<span></span>').join('')}</div>`;
+ const D=S.dice;
+ app.innerHTML=hud()+`<main class="screen">${back('hub','숙소로')}<h2>뒷골목</h2>
+ <div class="card item"><div><b>정보상</b><span>이번 달 뜨는 카드 시리즈 소문 · 꽤 정확</span></div><button class="sm" data-act="info" ${S.peri<300?'disabled':''}>300</button></div>
+ ${S.rumor?`<div class="rumor">${S.rumor}</div>`:''}
+ <div class="card"><b>주사위 도박</b><p class="small">두 주사위 합이 8 이상이면 판돈의 2.2배.</p>
+ ${D?`<div class="dice">${die(D[0])}${die(D[1])}</div><p class="mres" style="color:${D[2]>0?'var(--lamp)':'var(--red)'}">${D[0]+D[1]} · ${D[2]>0?'+':''}${fmt(D[2])}페리</p>`:''}
+ <div class="row">${[100,500].map(b=>`<button class="sm" data-act="gamble" data-arg="${b}" ${S.peri<b?'disabled':''}>${fmt(b)}</button>`).join('')}<button class="sm" data-act="gamble" data-arg="half" ${S.peri<2?'disabled':''}>절반</button></div></div></main>`;
+}
+
+/* ---------- outside ---------- */
+function sky(){const h=S.t/60;
+ if(h<12)return['#7cc6f2','#d9f2ff',0];
+ if(h<17)return['#4aa3e0','#ffe3a6',0];
+ if(h<19)return['#2a1b3d','#f5904a',.5];
+ return['#04050c','#1d1840',1]}
+function scene(loc,walking){
+ const [a,b,night]=sky(),win=night?'#ffcf5a':'#9fc7e0',wo=night?.85:.5,id='sk'+S.t,ink=night?'#ffcf5a':'#2a1d16';
+ const row=(y,col,seed)=>Array.from({length:11},(_,i)=>{const h=40+((i*37+seed)%60),x=i*44-4;return `<rect x="${x}" y="${y-h}" width="40" height="${h}" fill="${col}"/><rect x="${x+8}" y="${y-h+10}" width="6" height="8" fill="${win}" opacity="${wo*.8}"/><rect x="${x+24}" y="${y-h+24}" width="6" height="8" fill="${win}" opacity="${wo*.5}"/>`}).join('');
+ const twice=(y,col,seed)=>row(y,col,seed)+`<g transform="translate(440 0)">${row(y,col,seed)}</g>`;
+ const sun=night>=1?'<circle cx="370" cy="30" r="13" fill="#f1ecd6"/><circle cx="376" cy="26" r="11" fill="#04050c"/>':night?'<circle cx="340" cy="118" r="30" fill="#ffd86b" opacity=".85"/>':'<circle cx="360" cy="32" r="17" fill="#fff6c8"/>';
+ const lit=night?'#ffcf5a':'#d9c99a';
+ const fg={
+  ex:`<rect x="110" y="78" width="220" height="74" fill="#2b2622"/><rect x="132" y="88" width="176" height="26" rx="4" fill="#111" stroke="#f5c400" stroke-width="2"/><text x="220" y="107" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="15" fill="#f5c400">24시 환전소</text><rect x="140" y="120" width="70" height="32" fill="${lit}" opacity=".6"/><path d="M146 126h58M146 134h58" stroke="#0004"/><rect x="236" y="118" width="56" height="34" fill="#151210" stroke="#5a4a30" stroke-width="3"/><g fill="#0a0a0a"><circle cx="312" cy="114" r="6"/><rect x="305" y="121" width="14" height="22" rx="4"/><rect x="306" y="142" width="5" height="10"/><rect x="313" y="142" width="5" height="10"/></g>`,
+  local:`<rect x="100" y="86" width="240" height="66" fill="#3a2f2a"/>${Array.from({length:8},(_,i)=>`<path d="M${100+i*30} 86h30l-4 16h-22z" fill="${i%2?'#f1ecd6':'#e23b2e'}"/>`).join('')}<rect x="120" y="108" width="120" height="44" fill="${lit}" opacity=".7"/>${[0,1,2,3].map(i=>`<rect x="${130+i*27}" y="116" width="17" height="24" rx="2" fill="${['#ff6a3d','#35a9ff','#c78bff','#ffb300'][i]}"/>`).join('')}<rect x="262" y="108" width="54" height="44" fill="#1a1412"/><text x="220" y="80" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="14" fill="${ink}">동네 카드샵</text><rect x="44" y="64" width="4" height="88" fill="#333"/><circle cx="46" cy="62" r="7" fill="${night?'#ffe680':'#777'}"/>${night?'<circle cx="46" cy="62" r="20" fill="#ffe680" opacity=".2"/>':''}`,
+  mega:`<rect x="60" y="34" width="320" height="118" fill="#1b2a3d"/>${Array.from({length:33},(_,i)=>`<rect x="${72+(i%11)*28}" y="${64+Math.floor(i/11)*20}" width="22" height="14" fill="#7fd3ff" opacity="${night?.75:.35}"/>`).join('')}<rect x="130" y="124" width="180" height="28" fill="#bfe8ff" opacity=".55"/><path d="M220 124v28" stroke="#1b2a3d" stroke-width="3"/><rect x="140" y="14" width="160" height="30" rx="6" fill="#0e1622" stroke="#35a9ff" stroke-width="2"/><text x="220" y="35" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="16" fill="#7fd3ff">메가 카드몰</text>`,
+  flea:`<path d="M0 66 Q110 84 220 66 T440 66" stroke="#222" fill="none"/>${Array.from({length:12},(_,i)=>`<circle cx="${18+i*36}" cy="${72+Math.sin(i*1.3)*5}" r="3.2" fill="${night?'#ffcf5a':'#c9c2b0'}"/>`).join('')}${[0,1,2].map(i=>{const x=36+i*126,c=['#e23b2e','#4caf7a','#f5c400'][i];return `<path d="M${x} 108 L${x+56} 82 L${x+112} 108Z" fill="${c}"/><rect x="${x+8}" y="108" width="96" height="36" fill="#3a2f26"/><rect x="${x+4}" y="140" width="104" height="8" fill="#5a4630"/>${[0,1,2].map(k=>`<rect x="${x+20+k*26}" y="124" width="15" height="16" fill="${['#ff6a3d','#35a9ff','#c78bff'][(i+k)%3]}"/>`).join('')}`}).join('')}<text x="220" y="56" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="15" fill="${ink}">중고 장터</text>`};
+ const me=`<g transform="translate(${walking?210:70} 140)"><g class="${walking?'bob':''}" fill="#050505"><circle cx="0" cy="-27" r="6"/><rect x="-6" y="-20" width="12" height="20" rx="3"/><rect x="-5" y="-1" width="4" height="12" class="${walking?'legA':''}"/><rect x="1" y="-1" width="4" height="12" class="${walking?'legB':''}"/></g></g>`;
+ return `<svg viewBox="0 0 440 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="440" height="170" fill="url(#${id})"/>${sun}
+ <g class="${walking?'sc1':''}">${twice(128,night?'#0c0a16':'#7d93ac',0)}</g>
+ ${walking?`<g class="sc2">${twice(156,night?'#05040a':'#3d4a5c',17)}</g>`:fg[loc]}
+ <rect y="150" width="440" height="20" fill="${night?'#0d0d10':'#4a4a4f'}"/><g class="${walking?'sc3':''}"><path d="M0 161h500" stroke="#f5c400" stroke-dasharray="20 18" stroke-width="2"/></g>${me}</svg>`;
+}
+function vOHub(){
+ const left=CURFEW-S.t,held=S.inv.reduce((a,c)=>a+val(c),0);
+ const what={ex:['환전하기','페리를 원화로 바꾼다'],local:['팩 사기',S.shops.local.sets.map(s=>SETS[s].n).join(' · ')+' · 사자마자 바로 깐다'],mega:['팩 사기','전 시리즈 · 사자마자 바로 깐다'],flea:['카드 팔기',`시세의 ${Math.round(S.shops.flea.buy*100)}%로 매입 · ${S.shops.flea.sell}분`]}[S.loc];
+ app.innerHTML=hud()+`<section class="strip tall">${scene(S.loc)}<div class="cap">${PLACES[S.loc]}<small style="color:${left<=120?'var(--red)':'#fff'}">통금까지 ${Math.floor(left/60)}시간 ${left%60}분</small></div></section><main class="screen">${note()}
+ ${S.rumor?`<div class="rumor">${S.rumor}</div>`:''}
+ ${goBtn('nav','shop',what[0],what[1],{cls:'main',arg:'place'})}
+ ${goBtn('nav','move','다른 곳으로 이동','걸어서 1시간',{arg:'move'})}
+ ${goBtn('nav','bag','내 카드',`${S.inv.length}장 · 지금 시세 ${won(held)}`,{arg:'inv'})}
+ ${goBtn('back','back','지하로 복귀','정산하러 간다',{cls:'danger'})}</main>`;
+}
+function vWalk(){app.innerHTML=hud()+`<section class="strip tall">${scene(S.loc,true)}<div class="cap">걷는 중…<small style="color:#fff">${PLACES[S.dest]}(으)로 · 1시간</small></div></section><main class="screen"><p class="small">${pick(['골목을 지난다.','사람들이 바쁘게 지나간다.','지하의 냄새가 아직 옷에 배어 있다.','카드샵 간판이 멀리 보인다.'])}</p></main>`}
+function vMove(){
+ const d={ex:'페리 → 원화',local:S.shops.local.sets.map(s=>SETS[s].n).join(' · ')+' 팩',mega:'전 시리즈 팩',flea:'카드 판매 전용 · 매입 '+Math.round(S.shops.flea.buy*100)+'%'};
+ app.innerHTML=hud()+`<main class="screen">${back('ohub','돌아가기')}<h2>어디로 갈까</h2>${Object.keys(PLACES).filter(k=>k!==S.loc).map(k=>goBtn('move','move',PLACES[k],d[k]+' · 1시간',{arg:k})).join('')}</main>`;
+}
+function vPlace(){
+ if(S.loc==='flea')return vInv();
+ const sh=S.shops[S.loc];let body;
+ if(S.loc==='ex')body=`<p>1페리 = ${RATE}원. 수수료 포함 ‘특별’ 환율이라고 한다.</p><div class="card"><p class="small" style="margin:0">보유 ${fmt(S.peri)}페리</p><p class="num" style="font-size:36px;margin:4px 0 10px">${won(S.peri*RATE)}</p><div class="row"><button class="sm" data-act="exch" data-arg="1" ${S.peri?'':'disabled'}>전액 환전 (30분)</button><button class="sm" data-act="exch" data-arg=".5" ${S.peri>1?'':'disabled'}>절반 (30분)</button></div></div>`;
+ else body=sh.sets.map((s,i)=>{const p=sh.price[i];return `<div class="pack" style="--c:${SETS[s].c}"><div><b>${SETS[s].n}</b><br><span>${won(p)} / 팩 · 5장, 마지막 장 레어 이상</span></div><div class="row">${[1,5,10].map(q=>`<button class="sm" data-act="buy" data-arg="${s},${p},${q}" ${S.cash<p*q?'disabled':''}>${q}팩 · ${5+5*q}분</button>`).join('')}</div></div>`}).join('')+`<p class="small">산 팩은 그 자리에서 바로 깐다. 카드는 중고 장터에서만 팔 수 있다.</p>`;
+ app.innerHTML=hud()+`<main class="screen">${back('ohub','돌아가기')}<h2>${PLACES[S.loc]}</h2>${note()}${body}</main>`;
+}
+function vInv(){
+ const sell=S.loc==='flea',sh=S.shops.flea;
+ const list=[...S.inv].sort((a,b)=>val(b)-val(a)).map(c=>sell?`<label class="crow"><input type="checkbox" value="${c.id}"><i class="r" style="background:${RAR[c.r].c}">${RAR[c.r].k}</i>${c.name}<em style="color:${SETS[c.s].c}">${SETS[c.s].n}</em><b>${won(val(c)*sh.buy)}</b></label>`:`<div class="crow" style="cursor:default"><i class="r" style="background:${RAR[c.r].c}">${RAR[c.r].k}</i>${c.name}<em style="color:${SETS[c.s].c}">${SETS[c.s].n}</em><b>${won(val(c))}</b></div>`).join('');
+ app.innerHTML=hud()+`<main class="screen">${back('ohub','돌아가기')}<h2>${sell?'중고 장터 · 카드 팔기':'내 카드'}</h2>${note()}
+ <p class="small">${sell?`매입가 = 시세의 ${Math.round(sh.buy*100)}%. 판매에 ${sh.sell}분 걸린다.`:'지금 시세 기준. 카드는 중고 장터에서만 팔 수 있다. 안 판 카드는 다음 달로 들고 가고, 시세는 매달 바뀐다.'}</p>
+ <div class="cards">${list||'<p class="small" style="padding:12px;margin:0">아직 카드가 없다.</p>'}</div>
+ ${sell?`<div class="row"><button class="sm" data-act="sellSel" ${S.inv.length?'':'disabled'}>선택 판매</button><button class="sm" data-act="sellAll" ${S.inv.length?'':'disabled'}>전부 판매</button></div>`:''}</main>`;
+}
+
+function rSettle(){
+ const min=Math.min(MINPAY,S.debt),max=Math.min(S.cash,S.debt),held=S.inv.reduce((a,c)=>a+val(c),0);
+ app.innerHTML=hud()+`<main class="screen settle"><h2>${S.month}월 정산</h2>${S.caught?'<p class="warn">통금 위반. 감시원에게 끌려왔다. 벌금 20만 원이 빚에 붙었다.</p>':''}
+ <div class="card"><table class="bk"><tbody><tr><td>지상 계좌</td><td>${won(S.cash)}</td></tr><tr><td>남은 빚</td><td class="minus">${won(S.debt)}</td></tr><tr><td>최소 납부액</td><td>${won(min)}</td></tr><tr><td>보관 카드 ${S.inv.length}장</td><td>${won(held)}</td></tr></tbody></table></div>
+ <p class="small">최소액을 못 내면 연체 가산 15%. 남은 빚에는 이자 ${INT*100}%가 붙는다. 계좌 잔액과 카드는 다음 달로 넘어간다. 남은 기회 ${MONTHS-S.month}번.</p>
+ <label for="pay" class="small">납부할 금액</label><div class="payrow"><input id="pay" type="number" inputmode="numeric" min="0" max="${max}" value="${max}"></div><button class="big" data-act="pay">납부하고 지하로</button></main>`;
+}
+function rEnd(){
+ const E={rich:['대박 엔딩','빚을 다 갚고도 계좌에 '+won(S.cash)+'이 남았다. 그 돈으로 지상에 작은 카드샵을 차렸다.'],
+  clear:['자유',`${S.month}달 만에 빚 0원. 철문 밖 햇빛이 눈부시다.`],
+  fail:['영구 노역',`남은 빚 ${won(S.debt)}. 철문은 다시 열리지 않았다…`]}[S.ending];
+ app.innerHTML=`<main class="screen end"><h1 style="color:${S.ending==='fail'?'var(--red)':'var(--lamp)'}">${E[0]}</h1><p>${E[1]}</p><p class="small">보유 카드 ${S.inv.length}장 · 계좌 ${won(S.cash)}</p><button class="big" data-act="restart">처음부터</button></main>`;
+}
+
+/* ---------- actions ---------- */
+function endDay(){
+ S.day++;S.mind=clamp(S.mind-3);S.doors=null;S.dice=null;const r=Math.random();S.note='';
+ if(r<.12){setRumor(.6,'옆 침상 노인의 중얼거림');S.note='잠결에 소문을 들었다.'}
+ else if(r<.18&&S.peri>0){const l=Math.round(S.peri*.1);S.peri-=l;S.note=`자는 사이 누가 ${fmt(l)}페리를 훔쳐 갔다…`;log(S.note)}
+ else if(r<.25){S.peri+=150;S.note='감독관 기분이 좋다. 보너스 150페리.';log(S.note)}
+ if(S.day>DAYS)S.note=`${DAYS}일을 버텼다. 오늘은 외출의 날이다.`;
+ S.view='hub';render();scrollTo(0,0);
+}
+function spend(m){S.t+=m;if(S.t>=CURFEW){S.t=CURFEW;S.debt+=200000;S.mind=clamp(S.mind-30);S.caught=true;S.phase='settle';closeModal();log('22시 초과. 벌금 20만 원.');return false}return true}
+const face=c=>`<svg viewBox="0 0 60 60"><ellipse cx="30" cy="55" rx="18" ry="4" fill="#0007"/><path d="M10 40Q10 12 30 12Q50 12 50 40Q50 53 30 53Q10 53 10 40Z" style="fill:var(--c)"/><path d="M16 22Q22 15 30 15" stroke="#fff6" stroke-width="3" fill="none"/><circle cx="23" cy="32" r="4.5" fill="#fff"/><circle cx="37" cy="32" r="4.5" fill="#fff"/><circle cx="24" cy="33" r="2.2" fill="#111"/><circle cx="38" cy="33" r="2.2" fill="#111"/>${c.r>=3?'<path d="M18 15L22 4L26 12L30 1L34 12L38 4L42 15Z" fill="#ffd23f"/>':''}</svg>`;
+const cardHTML=(c,down)=>`<div class="tcard r${c.r}${down?' down':''}" style="--c:${SETS[c.s].c};--rc:${RAR[c.r].c}" data-act="flip"><div class="face"><small>${RAR[c.r].n}</small>${face(c)}<b>${c.name}</b><span>${won(val(c))}</span></div></div>`;
+let R=null;
+function showReveal(cards,price){
+ const packs=[];for(let i=0;i<cards.length;i+=5)packs.push(cards.slice(i,i+5));
+ const r=Math.random;
+ cards.forEach(c=>{c.open=false;c.glow=c.r===4?(r()<.85?4:3):c.r===3?(r()<.8?3:2):c.r===2?(r()<.1?3:r()<.55?2:0):(r()<.08?2:0)});
+ R={packs,p:0,price,last:null};openModal();drawR();
+}
+const RMSG=['노멀…','언커먼','레어!','슈퍼레어!!','시크릿 레어!!!'];
+const gainLine=(tot,cost)=>`<p style="text-align:center;margin:8px 0 12px">시세 합계 <b style="color:var(--lamp)">${won(tot)}</b><br><span class="small">팩값 ${won(cost)} · </span><b style="color:${tot>=cost?'#4caf7a':'var(--red)'}">${tot>=cost?'이득':'손해'} ${won(Math.abs(tot-cost))}</b></p>`;
+const handCard=(c,j)=>{const o=j-2;return `<div class="hc ${c.open?'open'+(c===R.last?' pop':''):'down g'+c.glow} r${c.r}" style="left:calc(35% + ${o*16.5}%);transform:translateY(${Math.abs(o)*9}px) rotate(${o*7}deg);--c:${SETS[c.s].c};--rc:${RAR[c.r].c}" data-act="rflip" data-arg="${j}">${c.open?`<div class="face"><small>${RAR[c.r].k}</small>${face(c)}<b>${c.name}</b><span>${won(val(c))}</span></div>`:'<div class="face back">?</div>'}</div>`};
+function drawR(){
+ const pk=R.packs[R.p],n=R.packs.length,opened=pk.filter(c=>c.open).length,done=opened===5,L=R.last;
+ const glowing=pk.filter(c=>!c.open&&c.glow).length;
+ const msg=L?`<span class="rname" style="color:${RAR[L.r].c}">${RMSG[L.r]}</span><span class="rval">${L.name} · ${won(val(L))}</span>`
+  :glowing?'…테두리가 빛나는 카드가 있다':'카드를 눌러 한 장씩 뒤집어라';
+ const hint=!done&&L&&glowing?`<p class="small" style="text-align:center;margin:0">아직 빛나는 카드 ${glowing}장</p>`:'';
+ mbox.innerHTML=`<div class="rhead"><span>팩 ${R.p+1} / ${n} · ${SETS[pk[0].s].n}</span><span>${opened} / 5장</span></div>
+ <p class="rmsg">${msg}</p>${hint}<div class="hand">${pk.map(handCard).join('')}</div>
+ ${done?gainLine(pk.reduce((a,c)=>a+val(c),0),R.price):'<p class="small" style="text-align:center">마지막 장은 레어 이상 확정. 아끼고 싶은 카드는 마지막에 뒤집어라.</p>'}
+ <div class="row">${done?(R.p+1<n?`<button class="big" data-act="rnext">다음 팩 까기 · ${n-R.p-1}개 남음</button><button class="sm" data-act="rskip">나머지 한 번에 보기</button>`:'<button class="big" data-act="closeM">확인</button>')
+  :`<button class="sm" data-act="rall">전부 뒤집기</button>${n>1?'<button class="sm" data-act="rskip">나머지 팩 한 번에</button>':''}`}</div>`;
+}
+function rFlip(j){
+ if(!R)return;const c=R.packs[R.p][j];if(!c||c.open)return;
+ c.open=true;R.last=c;drawR();
+ if(c.r>=3&&!reduce){mbox.classList.add('boom'+c.r);setTimeout(()=>mbox.classList.remove('boom3','boom4'),900)}
+}
+function rAll(){const pk=R.packs[R.p];pk.forEach(c=>c.open=true);R.last=pk.reduce((a,c)=>c.r>a.r?c:a);drawR()}
+function rSkip(){
+ const rest=R.packs.slice(R.p).flat(),all=R.packs.flat(),tot=all.reduce((a,c)=>a+val(c),0);
+ mbox.innerHTML=`<div class="rhead"><span>전체 ${R.packs.length}팩</span><span>${all.length}장</span></div><div class="reveal">${[...rest].sort((a,b)=>b.r-a.r).map(c=>cardHTML(c,false)).join('')}</div>${gainLine(tot,R.price*R.packs.length)}<button class="big" data-act="closeM">확인</button>`;
+}
+
+function sellIds(ids){
+ const sh=S.shops.flea;if(S.loc!=='flea'||!ids.length)return;let sum=0;
+ S.inv=S.inv.filter(c=>{if(ids.includes(c.id)){sum+=Math.round(val(c)*sh.buy);return false}return true});
+ S.cash+=sum;S.note=`${ids.length}장 판매 → +${won(sum)}`;log(S.note);spend(sh.sell);render();
+}
+const ACT={
+ start(){S.phase='under';S.view='hub';render()},
+ restart(){newGame()},
+ nav(v){S.note='';go(v)},
+ sleep(){S.hp=clamp(S.hp+45);S.mind=clamp(S.mind+8);log('하루 종일 누워 있었다.');endDay()},
+ door(i,el){if(el.classList.contains('open'))return;el.classList.add('open');S.door=+i;setTimeout(()=>{S.view='mission';render();scrollTo(0,0)},reduce?0:600)},
+ endWork(){endDay()},
+ beer(){S.peri-=200;S.mind=clamp(S.mind+35);S.note='캔맥주… 악마적으로 맛있다. 정신력 +35';render()},
+ bento(){S.peri-=120;S.hp=clamp(S.hp+20);S.note='특제 도시락. 체력 +20';render()},
+ tool(k){const t=TOOLS[k];if(S.tools[k]||S.peri<t.p)return;S.peri-=t.p;S.tools[k]=1;S.note=`${t.n} 구입! ${t.d}`;log(`${t.n} 구입`);render()},
+ tonic(){S.peri-=400;S.hp=clamp(S.hp+45);S.mind=clamp(S.mind+10);S.note='영양제를 마셨다. 체력 +45';render()},
+ info(){S.peri-=300;setRumor(.85,'정보상');render()},
+ gamble(a){const b=a==='half'?Math.floor(S.peri/2):+a;if(b<=0||b>S.peri)return;const d1=1+Math.floor(Math.random()*6),d2=1+Math.floor(Math.random()*6);
+  const win=d1+d2>=8,amt=win?Math.round(b*1.2):-b;S.peri+=amt;S.dice=[d1,d2,amt];log(`주사위 ${d1}+${d2} → ${amt>0?'+':''}${fmt(amt)}페리`);render()},
+ goOut(){S.phase='out';S.view='ohub';S.t=540;S.loc='ex';S.caught=false;S.note='철문이 열렸다. 22시까지 돌아와야 한다.';render();scrollTo(0,0)},
+ move(k){S.dest=k;S.note='';S.view='walk';render();scrollTo(0,0);setTimeout(()=>{S.loc=k;S.note=`${PLACES[k]}에 도착했다.`;if(spend(60))S.view='ohub';render()},reduce?300:1800)},
+ exch(r){const a=Math.floor(S.peri*+r);if(!a)return;S.peri-=a;S.cash+=a*RATE;S.note=`${fmt(a)}페리 → ${won(a*RATE)} 환전`;log(S.note);spend(30);render()},
+ buy(a){const [s,p,q]=a.split(',').map(Number);if(S.cash<p*q)return;S.cash-=p*q;
+  const cards=Array.from({length:q},()=>makePack(s)).flat();S.inv.push(...cards);
+  const best=Math.max(...cards.map(c=>c.r)),tot=cards.reduce((x,c)=>x+val(c),0);
+  S.note=`「${SETS[s].n}」 ${q}팩 -${won(p*q)} → 시세 ${won(tot)} (최고 ${RAR[best].n})`;log(S.note);
+  const ok=spend(5+5*q);render();if(ok)showReveal(cards,p)},
+ sellSel(){sellIds([...document.querySelectorAll('.cards input:checked')].map(i=>+i.value))},
+ sellAll(){sellIds(S.inv.map(c=>c.id))},
+ back(){S.phase='settle';render();scrollTo(0,0)},
+ rflip(j){rFlip(+j)},rall(){rAll()},rnext(){R.p++;R.last=null;drawR()},rskip(){rSkip()},
+ closeM(){closeModal()},
+ pay(){
+  const max=Math.min(S.cash,S.debt),min=Math.min(MINPAY,S.debt);let v=Math.floor(+$('#pay').value||0);v=Math.max(0,Math.min(v,max));
+  S.cash-=v;S.debt-=v;let msg=`${won(v)} 납부.`;
+  if(S.debt<=0){S.debt=0;S.ending=S.cash>=1e6?'rich':'clear';S.phase='end';return render()}
+  if(v<min){S.debt=Math.round(S.debt*1.15);msg+=' 최소액 미달, 연체 가산 15%.'}
+  S.debt=Math.round(S.debt*(1+INT));msg+=` 이자가 붙어 빚 ${won(S.debt)}.`;
+  if(S.month>=MONTHS){S.ending='fail';S.phase='end';return render()}
+  S.month++;S.day=1;S.hp=clamp(S.hp+30);S.mind=clamp(S.mind+20);S.rumor=null;S.doors=null;rollMarket();S.phase='under';S.view='hub';S.note=msg+' 시세가 바뀌었다.';log(msg);render();scrollTo(0,0);
+ }
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;ACT[b.dataset.act]?.(b.dataset.arg,b)});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&keyFn){e.preventDefault();keyFn()}});
+newGame();
+}
+</script>
+</body></html>
